@@ -108,3 +108,13 @@ node fortschritt.test.js         # Beamer + mehrere Handys; braucht das Reposito
                                  # daneben (oder KB1_REPO=Pfad) mit „npm install“ im Ordner worker/
 node anweisung.test.js           # Beamer: Anweisung ein-/ausblenden, Karten lesbar (Probeansicht)
 ```
+
+
+## Namen und Fortschritt (seit Dezember 2026)
+
+- **Gleicher Name im Raum:** Meldet sich ein zweites Handy mit einem Namen, den es im Raum schon gibt, fragt es:
+  „Sind Sie das – z. B. auf einem anderen Handy oder Browser?“ **Ja** = meldet künftig in den vorhandenen Eintrag
+  (kein doppelter Name am Beamer), **Nein** = Anfangsbuchstaben des Nachnamens ergänzen.
+- **Stand geht nie zurück:** Wer eine Übung fertig hatte und sie neu öffnet (0 von n), bleibt am Beamer fertig.
+- Ohne Browser-Speicher (manche Scanner-Apps) bleibt die Geräte-Kennung wenigstens innerhalb der Seite gleich.
+- Tests ohne wrangler: `tests/namen_handy.test.js` (Server: siehe Repository kb1-diabetes).

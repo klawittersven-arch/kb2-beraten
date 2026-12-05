@@ -69,8 +69,15 @@
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       keepalive: !!keepalive
-    }).then(function (r) { return r.status; });
+    }).then(function (r) {
+      // Antwort mit Grund (z. B. 409 „name“ = Name schon im Raum) – sonst nur der Status
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        antwortDaten = d || {};
+        return r.status === 409 && antwortDaten.grund === 'name' ? 'name' : r.status;
+      });
+    });
   }
+  var antwortDaten = {};
 
   function senden(keepalive) {
     var a = anmeldung();
@@ -81,9 +88,10 @@
     unterwegs = true;
     zustandSetzen('sendet');
     anfrage({ raum: a.raum, geraeteId: a.geraeteId, name: a.name, seite: seite,
-      geloest: s.geloest, gesamt: s.gesamt, status: s.status }, keepalive)
+      geloest: s.geloest, gesamt: s.gesamt, status: s.status, bestaetigt: a.bestaetigt === true }, keepalive)
       .then(function (code) {
         unterwegs = false;
+        if (code === 'name') { namensfrage(a.name, a.raum, antwortDaten.vorhanden); return; }
         if (code === 200) {
           if (staende[seite] === s) delete offen[seite];
           wartezeit = 0;
@@ -209,6 +217,7 @@
       return;
     }
 
+    if (frage) { frageZeigen(); return; }
     var form = el('form', 'anmeldung');
     form.id = 'anmelde-form';
     form.noValidate = true;
@@ -244,7 +253,43 @@
     platz.appendChild(form);
   }
 
-  function anmelden(name, raum, knopf) {
+  // Gleicher Name schon im Raum: „Sind Sie das?“ – Ja meldet künftig in den vorhandenen Eintrag,
+  // Nein bittet um den ersten Buchstaben des Nachnamens.
+  var frage = null;   // { name, raum, vorhanden }
+  function namensfrage(name, raum, vorhanden) {
+    K.Speicher.dauer.schreiben(SCHL_ANMELDUNG, null);
+    vorbelegt = { name: name, raum: raum };
+    frage = { name: name, raum: raum, vorhanden: vorhanden || name };
+    meldung = '';
+    formularOffen = true;
+    zeigen();
+  }
+  function frageZeigen() {
+    var box = el('div', 'anmeldung anmelde-frage');
+    box.appendChild(el('h2', null, T.frageTitel || 'Gibt es Sie schon?'));
+    box.appendChild(el('p', 'anmelde-text', K.ersetzen(T.frageText || 'Den Namen „{name}“ gibt es hier schon. Sind Sie das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?', { name: frage.vorhanden })));
+    var knoepfe = el('div', 'anmelde-knoepfe');
+    var ja = el('button', 'knopf anmelde-ja', T.frageJa || 'Ja, das bin ich');
+    ja.type = 'button';
+    var nein = el('button', 'knopf knopf-zweit anmelde-nein', T.frageNein || 'Nein, ich bin jemand anderes');
+    nein.type = 'button';
+    ja.addEventListener('click', function () { var f = frage; frage = null; anmelden(f.name, f.raum, ja, true); });
+    nein.addEventListener('click', function () {
+      var vor = frage.name.replace(/ \S{1,2}$/, '');
+      frage = null;
+      vorbelegt.name = vor + ' ';
+      meldung = K.ersetzen(T.frageNachname || 'Dann ergänzen Sie bitte den ersten Buchstaben Ihres Nachnamens – z. B. „{name} K“.', { name: vor });
+      zeigen();
+      var f = document.getElementById('anmelde-name');
+      if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) { /* egal */ } }
+    });
+    knoepfe.appendChild(ja);
+    knoepfe.appendChild(nein);
+    box.appendChild(knoepfe);
+    platz.appendChild(box);
+  }
+
+  function anmelden(name, raum, knopf, bestaetigt) {
     name = String(name).trim().replace(/\s+/g, ' ');
     raum = String(raum).trim();
     var f = K.namePruefen(name);
@@ -257,16 +302,18 @@
       return;
     }
     var a = { name: name, raum: raum, geraeteId: geraeteId(false), um: Date.now() };
+    if (bestaetigt) a.bestaetigt = true;
     var seite = Object.keys(staende)[0];
     var s = staende[seite] || { geloest: 0, gesamt: 1, status: 'arbeitet' };
     knopf.disabled = true;
     anfrage({ raum: raum, geraeteId: a.geraeteId, name: name, seite: seite,
-      geloest: s.geloest, gesamt: s.gesamt, status: s.status }, false)
+      geloest: s.geloest, gesamt: s.gesamt, status: s.status, bestaetigt: !!bestaetigt }, false)
       .then(function (code) {
         knopf.disabled = false;
+        if (code === 'name') { namensfrage(name, raum, antwortDaten.vorhanden); return; }
         if (code === 404) { meldung = T.fehlerUnbekannt; zeigen(); return; }
         if (code === 409) { meldung = T.fehlerVoll; zeigen(); return; }
-        if (code === 410) { geraeteId(true); anmelden(name, raum, knopf); return; }
+        if (code === 410) { geraeteId(true); anmelden(name, raum, knopf, bestaetigt); return; }
         if (code === 400) { meldung = T.fehlerNameZeichen; zeigen(); return; }
         fertigAngemeldet(a, code === 200 ? seite : null);
       })

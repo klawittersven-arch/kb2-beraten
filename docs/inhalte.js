@@ -106,6 +106,12 @@ var INHALTE = {
     fehlerRaum: 'Der Raumcode hat genau 4 Ziffern.',
     fehlerUnbekannt: 'Diesen Raumcode gibt es nicht (mehr). Bitte schauen Sie am Beamer nach.',
     fehlerVoll: 'Der Raum ist voll. Bitte sagen Sie Ihrer Lehrkraft Bescheid.',
+    // gleicher Name schon im Raum ({name} = vorhandener bzw. eingegebener Vorname)
+    frageTitel: 'Gibt es Sie schon?',
+    frageText: 'Den Namen „{name}“ gibt es hier schon. Sind Sie das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?',
+    frageJa: 'Ja, das bin ich',
+    frageNein: 'Nein, ich bin jemand anderes',
+    frageNachname: 'Dann ergänzen Sie bitte den ersten Buchstaben Ihres Nachnamens – z. B. „{name} K“.',
     fehlerEntfernt: 'Ihr Eintrag wurde von der Lehrkraft entfernt. Sie können sich neu anmelden.'
   },
 

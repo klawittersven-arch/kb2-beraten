@@ -36,6 +36,7 @@
     }
   }
 
+  var notfall = {};
   var sitzungLager = lager('sessionStorage');
   var dauerLager = lager('localStorage');
 
@@ -45,13 +46,16 @@
       lesen: function (k) { return lesen(sitzungLager, k); },
       schreiben: function (k, w) { return schreiben(sitzungLager, k, w); }
     },
-    // Dauerhaft auf dem Gerät; ohne localStorage Ausweichen auf sessionStorage
+    // Dauerhaft auf dem Gerät; ohne localStorage Ausweichen auf sessionStorage,
+    // ohne beides wenigstens im Arbeitsspeicher (dann bleibt z. B. die Geräte-Kennung in dieser Seite gleich)
     dauer: {
       lesen: function (k) {
         var w = lesen(dauerLager, k);
-        return w !== null ? w : lesen(sitzungLager, k);
+        if (w === null) w = lesen(sitzungLager, k);
+        return w !== null ? w : (notfall.hasOwnProperty(k) ? notfall[k] : null);
       },
       schreiben: function (k, w) {
+        if (w === null || w === undefined) delete notfall[k]; else notfall[k] = w;
         return schreiben(dauerLager, k, w) || schreiben(sitzungLager, k, w);
       }
     }
