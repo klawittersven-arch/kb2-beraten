@@ -45,7 +45,8 @@
   $('raum-label').textContent = T.raumcode;
   $('raum-hinweis').textContent = T.raumHinweis;
   $('warten').textContent = T.warten;
-  $('legende').textContent = T.legendeFertig + '   ·   ' + T.legendeDurch;
+  $('legende').textContent = T.legendeFertig + '   ·   ' + T.legendeDurch + '   ·   ' +
+    (T.legendePreise || '🏆 🥇 🥈 🥉 👍 = Platz 1–5 (zuerst alles mit ✓)');
   $('leeren').textContent = T.leeren;
   $('neuer-raum').textContent = T.neuerRaum;
   $('demo-hinweis').textContent = T.demo;
@@ -201,8 +202,28 @@
     return bestes;
   }
 
+  // Siegeremojis: die ersten fünf, die ALLE Übungen mit ✓ (nicht ⚠) fertig haben – nach dem Zeitpunkt des Fertigwerdens
+  var PREISE = ['🏆', '🥇', '🥈', '🥉', '👍'];   // Platz 1 Pokal, Platz 2–4 Medaillen, Platz 5 Daumen hoch
+  function preiseVergeben(liste) {
+    var preis = {};
+    liste.map(function (g) {
+      var um = 0;
+      var ok = SPALTEN.every(function (s) {
+        var st = g.seiten && g.seiten[s.seite];
+        if (!st || st.status !== 'fertig') return false;
+        um = Math.max(um, st.fertig || st.um || 0);
+        return true;
+      });
+      return ok ? { g: g, um: um } : null;
+    }).filter(Boolean).sort(function (a, b) {
+      return (a.um - b.um) || (a.g.geraeteId < b.g.geraeteId ? -1 : 1);
+    }).slice(0, PREISE.length).forEach(function (x, i) { preis[x.g.geraeteId] = PREISE[i]; });
+    return preis;
+  }
+
   function zeichnen() {
     var liste = anzeigeListe();
+    var preis = preiseVergeben(liste);
     var raster = $('raster');
     $('warten').hidden = liste.length > 0;
     $('namen').textContent = namenVerborgen ? T.namenZeigen : T.namenVerbergen;
@@ -232,7 +253,10 @@
       if (jetzt - (g.um || 0) > RUHIG_MS) karte.classList.add('ruhig');
       if (!bekannt[g.geraeteId]) { karte.classList.add('neu'); bekannt[g.geraeteId] = true; }
 
-      karte.appendChild(el('span', 's-name', g.anzeige));
+      var kopf = el('span', 's-kopf');
+      if (preis[g.geraeteId]) kopf.appendChild(el('span', 's-preis', preis[g.geraeteId]));
+      kopf.appendChild(el('span', 's-name', g.anzeige));
+      karte.appendChild(kopf);
       var zeilen = el('span', 's-zeilen');
       SPALTEN.forEach(function (s) {
         var st = g.seiten && g.seiten[s.seite];

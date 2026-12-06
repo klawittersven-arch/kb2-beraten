@@ -74,6 +74,9 @@ body {
 .s-karte.ruhig { opacity: .55; }
 .s-karte.neu { animation: herein .6s ease-out; }
 .s-name { font-size: calc(var(--fs) * 1.3vh); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.s-kopf { display: flex; align-items: center; gap: .4vw; min-width: 0; }
+.s-kopf .s-name { min-width: 0; }
+.s-preis { flex: none; font-size: calc(var(--fs) * 1.3vh); line-height: 1.15; }
 .s-zeilen { display: grid; gap: .5vh; align-content: center; }
 .s-zeile { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .6vw; font-size: calc(var(--fs) * 1vh); font-weight: 700; }
 .s-kurz { color: var(--petrol); }
