@@ -119,7 +119,7 @@ var INHALTE = {
      FORTSCHRITT AM BEAMER – Seite für die Lehrkraft (fortschritt.html)
      ------------------------------------------------------------------------ */
   beamer: {
-    titel: 'Fortschritt · Professionell beraten',
+    titel: 'KB II – Professionell beraten',
     startTitel: 'Fortschritt am Beamer',
     startText: 'Starten Sie einen Raum und zeigen Sie den Raumcode. Die Schülerinnen und Schüler geben in der Übung ihren Vornamen und den Code ein. Angezeigt wird nur „x von y gelöst“ je Übung – keine einzelnen Antworten. Nach 6 Stunden wird alles automatisch gelöscht.',
     starten: 'Neuen Raum starten',
