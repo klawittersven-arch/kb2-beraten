@@ -46,7 +46,7 @@
   $('raum-hinweis').textContent = T.raumHinweis;
   $('warten').textContent = T.warten;
   $('legende').textContent = T.legendeFertig + '   ·   ' + T.legendeDurch + '   ·   ' +
-    (T.legendePreise || '🏆 🥇 🥈 🥉 👍 = Platz 1–5 (zuerst alles mit ✓)');
+    (T.legendePreise || '🏆 🥇 🥈 🥉 👍 = Platz 1–5 (zuerst alles mit ✓) · Karte antippen = ⛔ keine Medaille');
   $('leeren').textContent = T.leeren;
   $('neuer-raum').textContent = T.neuerRaum;
   $('demo-hinweis').textContent = T.demo;
@@ -204,9 +204,22 @@
 
   // Siegeremojis: die ersten fünf, die ALLE Übungen mit ✓ (nicht ⚠) fertig haben – nach dem Zeitpunkt des Fertigwerdens
   var PREISE = ['🏆', '🥇', '🥈', '🥉', '👍'];   // Platz 1 Pokal, Platz 2–4 Medaillen, Platz 5 Daumen hoch
+  // „Keine Medaille“ (⛔): Karte antippen → „Keine Medaille“ (z. B. QR-Code zu früh gescannt). Gemerkt je Handy
+  // in diesem Browser, solange derselbe Raum läuft; „Liste leeren“ und ein neuer Raum heben alles auf.
+  var SCHL_SPERRE = SCHL + '_keine_medaille';
+  function sperren() {
+    var s = K.Speicher.dauer.lesen(SCHL_SPERRE);
+    return s && raum && s.raum === raum.raum && s.ids ? s.ids : {};
+  }
+  function sperreSetzen(geraeteId, an) {
+    var ids = sperren();
+    if (an) ids[geraeteId] = Date.now(); else delete ids[geraeteId];
+    K.Speicher.dauer.schreiben(SCHL_SPERRE, { raum: raum ? raum.raum : '', ids: ids });
+  }
   function preiseVergeben(liste) {
-    var preis = {};
-    liste.map(function (g) {
+    var preis = {}, gesperrt = sperren();
+    Object.keys(gesperrt).forEach(function (id) { preis[id] = '⛔'; });
+    liste.filter(function (g) { return !gesperrt[g.geraeteId]; }).map(function (g) {
       var um = 0;
       var ok = SPALTEN.every(function (s) {
         var st = g.seiten && g.seiten[s.seite];
@@ -275,14 +288,18 @@
       });
       karte.appendChild(zeilen);
       karte.addEventListener('click', function () {
-        frage(K.ersetzen(T.entfernenFrage, { name: g.anzeige }), T.entfernen, function () { entfernen(g.geraeteId); });
+        var schon = !!sperren()[g.geraeteId];
+        frage(K.ersetzen(T.karteFrage || '„{name}“: keine Medaille (⛔, z. B. zu früh gescannt) – oder ganz entfernen? Nach dem Entfernen kann sich das Handy neu anmelden.', { name: g.anzeige }),
+          T.entfernen, function () { entfernen(g.geraeteId); },
+          { text: schon ? (T.medailleErlauben || 'Medaille wieder erlauben') : (T.keineMedaille || '⛔ Keine Medaille'),
+            aktion: function () { sperreSetzen(g.geraeteId, !schon); zeichnen(); } });
       });
       raster.appendChild(karte);
     });
   }
 
   /* ---------- Moderation ---------- */
-  function frage(text, jaText, aktion) {
+  function frage(text, jaText, aktion, extra) {
     var dialog = $('dialog');
     $('dialog-text').textContent = text;
     var k = $('dialog-knoepfe');
@@ -294,10 +311,18 @@
     var nein = el('button', 'knopf knopf-zweit', T.abbrechen);
     nein.type = 'button';
     nein.addEventListener('click', function () { dialog.hidden = true; });
+    var zusatz = null;
+    if (extra) {
+      zusatz = el('button', 'knopf', extra.text);
+      zusatz.type = 'button';
+      zusatz.id = 'dialog-extra';
+      zusatz.addEventListener('click', function () { dialog.hidden = true; extra.aktion(); });
+      k.appendChild(zusatz);
+    }
     k.appendChild(ja);
     k.appendChild(nein);
     dialog.hidden = false;
-    ja.focus();
+    (zusatz || ja).focus();
   }
 
   function entfernen(geraeteId) {
@@ -310,6 +335,7 @@
 
   $('leeren').addEventListener('click', function () {
     frage(T.leerenFrage, T.ja, function () {
+      K.Speicher.dauer.schreiben(SCHL_SPERRE, null);
       geraete = [];
       zeichnen();
       if (demo) return;
